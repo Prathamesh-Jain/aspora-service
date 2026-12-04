@@ -1,0 +1,33 @@
+# Local Redis, MySQL and DynamoDB for development.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (add -v to also delete the MySQL data volume)
+services:
+  redis:
+    image: redis:7.4
+    ports:
+      - "6379:6379"
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: aspora_service
+      MYSQL_USER: aspora_service
+      MYSQL_PASSWORD: aspora_service
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Runs on the FIRST start of an empty data volume only.
+      # To re-run after changing it: docker compose down -v && docker compose up -d
+      # Or apply manually: docker compose exec -T mysql mysql --user=aspora_service --password=aspora_service aspora_service < src/main/resources/db/migration.sql
+      - ./src/main/resources/db/migration.sql:/docker-entrypoint-initdb.d/001-migration.sql:ro
+
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: "-jar DynamoDBLocal.jar -sharedDb -inMemory"
+    ports:
+      - "8000:8000"
+
+volumes:
+  mysql-data:

@@ -1,0 +1,937 @@
+{
+  "info": {
+    "name": "aspora-service",
+    "description": "All endpoints of `HttpController`.\n\nEvery response is an `ApiResponse`: `{ success, data, message, code }`. `code` is a `ResponseCodeEnum` number (0 = success, 4xxx = client error, 5xxx = server error).\n\nSet `baseUrl` to point at another environment. Run the whole collection with the Collection Runner to execute every request and its tests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Ping",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"data is pong\", () => pm.expect(body.data).to.eql(\"pong\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": "Health check. Always returns `pong` in `data`."
+          },
+          "response": [
+            {
+              "name": "200 pong",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/ping",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ping"
+                  ]
+                },
+                "description": "Health check. Always returns `pong` in `data`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": \"pong\",\n  \"message\": \"Success\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ping - wrong method (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 405\", () => pm.response.to.have.status(405));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4050\", () => pm.expect(body.code).to.eql(4050));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": "Only GET is allowed on /ping. Demonstrates the global error handler."
+          },
+          "response": [
+            {
+              "name": "405 method not allowed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/ping",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ping"
+                  ]
+                },
+                "description": "Only GET is allowed on /ping. Demonstrates the global error handler."
+              },
+              "status": "Method Not Allowed",
+              "code": 405,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Method 'POST' is not supported.\",\n  \"code\": 4050\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Redis",
+      "description": "Requires Redis on localhost:6379 (`docker compose up -d redis`).",
+      "item": [
+        {
+          "name": "Set value",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"data echoes key and value\", () => {",
+                  "    pm.expect(body.data.key).to.eql(pm.collectionVariables.get(\"redisKey\"));",
+                  "    pm.expect(body.data.value).to.eql(JSON.parse(pm.request.body.raw).value);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/redis/{{redisKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "{{redisKey}}"
+              ]
+            },
+            "description": "Stores `value` under the key in the path. No expiry.\n\nBody:\n- `value` (string, required)\n- `ttlSeconds` (number, optional, > 0)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"alice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 stored",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/{{redisKey}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "{{redisKey}}"
+                  ]
+                },
+                "description": "Stores `value` under the key in the path. No expiry.\n\nBody:\n- `value` (string, required)\n- `ttlSeconds` (number, optional, > 0)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": \"alice\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"key\": \"user:1\",\n    \"value\": \"alice\"\n  },\n  \"message\": \"Value stored\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set value with TTL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/redis/session:abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "session:abc"
+              ]
+            },
+            "description": "Stores a value that expires after `ttlSeconds` seconds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"token-123\",\n  \"ttlSeconds\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 stored",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/session:abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "session:abc"
+                  ]
+                },
+                "description": "Stores a value that expires after `ttlSeconds` seconds.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": \"token-123\",\n  \"ttlSeconds\": 300\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"key\": \"session:abc\",\n    \"value\": \"token-123\"\n  },\n  \"message\": \"Value stored\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get value",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"data has key and value\", () => pm.expect(body.data).to.have.all.keys(\"key\", \"value\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/redis/{{redisKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "{{redisKey}}"
+              ]
+            },
+            "description": "Reads the value for the key. Run **Set value** first."
+          },
+          "response": [
+            {
+              "name": "200 found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/{{redisKey}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "{{redisKey}}"
+                  ]
+                },
+                "description": "Reads the value for the key. Run **Set value** first."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"key\": \"user:1\",\n    \"value\": \"alice\"\n  },\n  \"message\": \"Success\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get value - missing key (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4041\", () => pm.expect(body.code).to.eql(4041));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/redis/does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "does-not-exist"
+              ]
+            },
+            "description": "A key that was never set returns 404 with code 4041 (KEY_NOT_FOUND)."
+          },
+          "response": [
+            {
+              "name": "404 key not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/does-not-exist",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "does-not-exist"
+                  ]
+                },
+                "description": "A key that was never set returns 404 with code 4041 (KEY_NOT_FOUND)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Key not found: does-not-exist\",\n  \"code\": 4041\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set value - missing value (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/redis/{{redisKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "{{redisKey}}"
+              ]
+            },
+            "description": "`value` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ttlSeconds\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 invalid request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/{{redisKey}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "{{redisKey}}"
+                  ]
+                },
+                "description": "`value` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ttlSeconds\": 60\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"'value' is required\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set value - invalid TTL (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/redis/{{redisKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "{{redisKey}}"
+              ]
+            },
+            "description": "`ttlSeconds` must be greater than 0. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"alice\",\n  \"ttlSeconds\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 invalid request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/{{redisKey}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "{{redisKey}}"
+                  ]
+                },
+                "description": "`ttlSeconds` must be greater than 0. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": \"alice\",\n  \"ttlSeconds\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"'ttlSeconds' must be greater than 0\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set value - malformed JSON (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4000\", () => pm.expect(body.code).to.eql(4000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/redis/{{redisKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "redis",
+                "{{redisKey}}"
+              ]
+            },
+            "description": "Body that is not valid JSON. Returns 400 with code 4000 (BAD_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"value\": \"alice\"",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 bad request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/redis/{{redisKey}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "redis",
+                    "{{redisKey}}"
+                  ]
+                },
+                "description": "Body that is not valid JSON. Returns 400 with code 4000 (BAD_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"value\": \"alice\"",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Bad Request\",\n  \"code\": 4000\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MySQL temp-table",
+      "description": "Requires MySQL with the `aspora_service` database and `temp-table` from `src/main/resources/db/migration.sql`.",
+      "item": [
+        {
+          "name": "Add row",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"data.id is a number\", () => pm.expect(body.data.id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"lastTempTableId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mysql/temp-table",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mysql",
+                "temp-table"
+              ]
+            },
+            "description": "Inserts a new row into `temp-table` (no request body; `id` is AUTO_INCREMENT) and returns it. Saves the new id in the collection variable `lastTempTableId`."
+          },
+          "response": [
+            {
+              "name": "200 row added",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/mysql/temp-table",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "mysql",
+                    "temp-table"
+                  ]
+                },
+                "description": "Inserts a new row into `temp-table` (no request body; `id` is AUTO_INCREMENT) and returns it. Saves the new id in the collection variable `lastTempTableId`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1\n  },\n  \"message\": \"Row added\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get latest row",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "const lastId = pm.collectionVariables.get(\"lastTempTableId\");",
+                  "if (lastId) {",
+                  "    pm.test(\"latest id matches the row just added\", () => pm.expect(body.data.id).to.eql(Number(lastId)));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mysql/temp-table/latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mysql",
+                "temp-table",
+                "latest"
+              ]
+            },
+            "description": "Returns the row with the highest id. Run **Add row** first; the test checks it matches `lastTempTableId`.\n\nOn an empty table this returns 404 with code 4042 (TABLE_EMPTY)."
+          },
+          "response": [
+            {
+              "name": "200 latest row",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/mysql/temp-table/latest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "mysql",
+                    "temp-table",
+                    "latest"
+                  ]
+                },
+                "description": "Returns the row with the highest id. Run **Add row** first; the test checks it matches `lastTempTableId`.\n\nOn an empty table this returns 404 with code 4042 (TABLE_EMPTY)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1\n  },\n  \"message\": \"Success\",\n  \"code\": 0\n}"
+            },
+            {
+              "name": "404 table empty",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/mysql/temp-table/latest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "mysql",
+                    "temp-table",
+                    "latest"
+                  ]
+                },
+                "description": "Returns the row with the highest id. Run **Add row** first; the test checks it matches `lastTempTableId`.\n\nOn an empty table this returns 404 with code 4042 (TABLE_EMPTY)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"temp-table has no rows\",\n  \"code\": 4042\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "redisKey",
+      "value": "user:1",
+      "type": "string"
+    },
+    {
+      "key": "lastTempTableId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
