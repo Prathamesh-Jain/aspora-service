@@ -1,5 +1,6 @@
 package com.orders.controller;
 
+import com.orders.common.ApiException;
 import com.orders.common.ApiResponse;
 import com.orders.common.ResponseCodeEnum;
 import org.slf4j.Logger;
@@ -19,6 +20,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * receive the same JSON shape.
  * <ul>
  *   <li>Spring MVC errors (405, 404 unknown path, malformed JSON, unsupported media type, ...) keep their status.</li>
+ *   <li>{@link ApiException} (service validation / business rules) uses its own code and the status it encodes.</li>
  *   <li>Any other exception becomes 500 INTERNAL_ERROR.</li>
  * </ul>
  */
@@ -36,6 +38,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 : (status != null ? status.getReasonPhrase() : ex.getMessage());
         return ResponseEntity.status(statusCode).headers(headers)
                 .body(ApiResponse.buildFail(toResponseCode(statusCode), message));
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ApiResponse<Void>> handleApiException(ApiException ex) {
+        return ResponseEntity.status(ex.httpStatus())
+                .body(ApiResponse.buildFail(ex.getResponseCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

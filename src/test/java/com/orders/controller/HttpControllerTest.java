@@ -5,6 +5,9 @@ import com.orders.common.ResponseCodeEnum;
 import com.orders.entity.TempTableEntity;
 import com.orders.service.PingService;
 import com.orders.service.TestMysqlService;
+import com.orders.service.TransactionManagementService;
+import com.orders.service.UserService;
+import com.orders.service.WalletService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -39,6 +42,15 @@ class HttpControllerTest {
 
     @MockitoBean
     private TestMysqlService testMysqlService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @MockitoBean
+    private WalletService walletService;
+
+    @MockitoBean
+    private TransactionManagementService transactionManagementService;
 
     @Test
     void addTempTableRowReturnsNewId() throws Exception {

@@ -915,6 +915,2452 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Users",
+      "description": "Requires MySQL with `db/migration.sql` applied. Run in order: **Register user** saves `userId`, `userEmail` and `userPhone` for the requests after it.",
+      "item": [
+        {
+          "name": "Register user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = Date.now().toString();",
+                  "pm.collectionVariables.set(\"userEmail\", `asha.${stamp}@example.com`);",
+                  "pm.collectionVariables.set(\"userPhone\", `+91${stamp.slice(-10)}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"data has the user fields\", () => {",
+                  "    pm.expect(body.data).to.include.keys(\"id\", \"name\", \"email\", \"phone\", \"status\", \"createdAt\", \"updatedAt\");",
+                  "    pm.expect(body.data.id).to.be.a(\"number\");",
+                  "    pm.expect(body.data.status).to.eql(\"ACTIVE\");",
+                  "    pm.expect(body.data.email).to.eql(pm.collectionVariables.get(\"userEmail\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"userId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Registers a new ACTIVE user. `name` and `email` are required, `phone` is optional. The email is trimmed and lower-cased. The pre-request script generates a unique email/phone so the collection can be re-run; the new id is saved in `userId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"{{userEmail}}\",\n  \"phone\": \"{{userPhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 User registered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "Registers a new ACTIVE user. `name` and `email` are required, `phone` is optional. The email is trimmed and lower-cased. The pre-request script generates a unique email/phone so the collection can be re-run; the new id is saved in `userId`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"{{userEmail}}\",\n  \"phone\": \"{{userPhone}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha.1764854131539@example.com\",\n    \"phone\": \"+919854131539\",\n    \"status\": \"ACTIVE\",\n    \"createdAt\": \"2026-12-04T13:15:31.539621\",\n    \"updatedAt\": \"2026-12-04T13:15:31.539621\"\n  },\n  \"message\": \"User registered\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - duplicate email (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4091\", () => pm.expect(body.code).to.eql(4091));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Reuses the email registered by **Register user**. Returns 409 with code 4091 (EMAIL_ALREADY_REGISTERED).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"{{userEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 email is already registered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "Reuses the email registered by **Register user**. Returns 409 with code 4091 (EMAIL_ALREADY_REGISTERED).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"{{userEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"email is already registered\",\n  \"code\": 4091\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - duplicate phone (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4092\", () => pm.expect(body.code).to.eql(4092));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Reuses the phone registered by **Register user** with a new email. Returns 409 with code 4092 (PHONE_ALREADY_REGISTERED).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"ravi.{{$timestamp}}@example.com\",\n  \"phone\": \"{{userPhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 phone is already registered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "Reuses the phone registered by **Register user** with a new email. Returns 409 with code 4092 (PHONE_ALREADY_REGISTERED).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"ravi.{{$timestamp}}@example.com\",\n  \"phone\": \"{{userPhone}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"phone is already registered\",\n  \"code\": 4092\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - missing name (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "`name` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no.name@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 name is required",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "`name` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"no.name@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"name is required\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - invalid email (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "`email` must look like `local@domain.tld`. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 email is not a valid email address",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "`email` must look like `local@domain.tld`. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"not-an-email\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"email is not a valid email address\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - invalid phone (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "`phone`, when given, must be 7-15 digits with an optional leading `+`. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"bad.phone@example.com\",\n  \"phone\": \"98-765\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 phone must be 7-15 digits with an optional leading '+'",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "`phone`, when given, must be 7-15 digits with an optional leading `+`. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"bad.phone@example.com\",\n  \"phone\": \"98-765\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"phone must be 7-15 digits with an optional leading '+'\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register user - malformed JSON (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4000\", () => pm.expect(body.code).to.eql(4000));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Body is not valid JSON. Returns 400 with code 4000 (BAD_REQUEST) from `GlobalExceptionHandler`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "Body is not valid JSON. Returns 400 with code 4000 (BAD_REQUEST) from `GlobalExceptionHandler`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": ",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Bad Request\",\n  \"code\": 4000\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallets",
+      "description": "Run after the **Users** folder (uses `userId`). One wallet per user: creating again returns the existing wallet with 200.",
+      "item": [
+        {
+          "name": "Create wallet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"wallet belongs to the user, INR, balance rounded HALF_EVEN\", () => {",
+                  "    pm.expect(body.data.userId).to.eql(Number(pm.collectionVariables.get(\"userId\")));",
+                  "    pm.expect(body.data.currency).to.eql(\"INR\");",
+                  "    pm.expect(body.data.status).to.eql(\"ACTIVE\");",
+                  "    pm.expect(body.data.balance).to.eql(1000.12);",
+                  "});",
+                  "pm.collectionVariables.set(\"walletId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "wallets"
+              ]
+            },
+            "description": "Creates the wallet of the user from **Register user** (`userId`) with a starting balance. `initialBalance` is rounded to 2 decimals (HALF_EVEN), so 1000.125 becomes 1000.12. Currency is INR. Saves the wallet id in `walletId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": 1000.125\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Wallet created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}",
+                    "wallets"
+                  ]
+                },
+                "description": "Creates the wallet of the user from **Register user** (`userId`) with a starting balance. `initialBalance` is rounded to 2 decimals (HALF_EVEN), so 1000.125 becomes 1000.12. Currency is INR. Saves the wallet id in `walletId`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": 1000.125\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"userId\": 1,\n    \"balance\": 1000.12,\n    \"currency\": \"INR\",\n    \"status\": \"ACTIVE\",\n    \"createdAt\": \"2026-12-04T13:15:31.65388\",\n    \"updatedAt\": \"2026-12-04T13:15:31.65388\"\n  },\n  \"message\": \"Wallet created\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create wallet - already exists (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"returns the existing wallet with its balance unchanged\", () => {",
+                  "    pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get(\"walletId\")));",
+                  "    pm.expect(body.data.balance).to.eql(1000.12);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "wallets"
+              ]
+            },
+            "description": "A user has at most one wallet. Calling again returns the existing wallet unchanged with 200 (not 201); `initialBalance` is ignored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Wallet already exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}",
+                    "wallets"
+                  ]
+                },
+                "description": "A user has at most one wallet. Calling again returns the existing wallet unchanged with 200 (not 201); `initialBalance` is ignored.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"userId\": 1,\n    \"balance\": 1000.12,\n    \"currency\": \"INR\",\n    \"status\": \"ACTIVE\",\n    \"createdAt\": \"2026-12-04T13:15:31.65388\",\n    \"updatedAt\": \"2026-12-04T13:15:31.65388\"\n  },\n  \"message\": \"Wallet already exists\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create wallet - unknown user (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4043\", () => pm.expect(body.code).to.eql(4043));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/999999999/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "999999999",
+                "wallets"
+              ]
+            },
+            "description": "No user with this id. Returns 404 with code 4043 (USER_NOT_FOUND).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "404 User not found: 999999999",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/999999999/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "999999999",
+                    "wallets"
+                  ]
+                },
+                "description": "No user with this id. Returns 404 with code 4043 (USER_NOT_FOUND).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"User not found: 999999999\",\n  \"code\": 4043\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create wallet - negative balance (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "wallets"
+              ]
+            },
+            "description": "`initialBalance` must be zero or more. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": -50.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 initialBalance must be zero or more",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}",
+                    "wallets"
+                  ]
+                },
+                "description": "`initialBalance` must be zero or more. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": -50.00\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"initialBalance must be zero or more\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create wallet - missing balance (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "wallets"
+              ]
+            },
+            "description": "`initialBalance` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 initialBalance is required",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}",
+                    "wallets"
+                  ]
+                },
+                "description": "`initialBalance` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"initialBalance is required\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create wallet - invalid userId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/0/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "0",
+                "wallets"
+              ]
+            },
+            "description": "`userId` must be a positive number. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 userId must be a positive number",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/0/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "0",
+                    "wallets"
+                  ]
+                },
+                "description": "`userId` must be a positive number. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"userId must be a positive number\",\n  \"code\": 4001\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "description": "Run after **Users** and **Wallets** (sender is `userId`). The setup requests create the receiver. Every transfer needs a client-generated `idempotencyKey`; retrying with the same key never moves money twice.",
+      "item": [
+        {
+          "name": "Setup - register receiver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.collectionVariables.set(\"receiverUserId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Registers the receiving user for the transfer requests and saves its id in `receiverUserId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"ravi.{{$timestamp}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 User registered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "description": "Registers the receiving user for the transfer requests and saves its id in `receiverUserId`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi Kumar\",\n  \"email\": \"ravi.{{$timestamp}}@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 2,\n    \"name\": \"Ravi Kumar\",\n    \"email\": \"ravi.1764854131539@example.com\",\n    \"phone\": null,\n    \"status\": \"ACTIVE\",\n    \"createdAt\": \"2026-12-04T13:38:21.950112\",\n    \"updatedAt\": \"2026-12-04T13:38:21.950112\"\n  },\n  \"message\": \"User registered\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Setup - create receiver wallet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"receiver wallet starts at 0\", () => pm.expect(body.data.balance).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{receiverUserId}}/wallets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{receiverUserId}}",
+                "wallets"
+              ]
+            },
+            "description": "Creates the receiver's wallet with a zero balance.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialBalance\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Wallet created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{receiverUserId}}/wallets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{receiverUserId}}",
+                    "wallets"
+                  ]
+                },
+                "description": "Creates the receiver's wallet with a zero balance.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"initialBalance\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 2,\n    \"userId\": 2,\n    \"balance\": 0.0,\n    \"currency\": \"INR\",\n    \"status\": \"ACTIVE\",\n    \"createdAt\": \"2026-12-04T13:38:21.981734\",\n    \"updatedAt\": \"2026-12-04T13:38:21.981734\"\n  },\n  \"message\": \"Wallet created\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"transferKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"transaction is a COMPLETED transfer of 100.00 INR\", () => {",
+                  "    pm.expect(body.data.status).to.eql(\"COMPLETED\");",
+                  "    pm.expect(body.data.transactionType).to.eql(\"TRANSFER\");",
+                  "    pm.expect(body.data.amount).to.eql(100.00);",
+                  "    pm.expect(body.data.currency).to.eql(\"INR\");",
+                  "    pm.expect(body.data.idempotencyKey).to.eql(pm.collectionVariables.get(\"transferKey\"));",
+                  "    pm.expect(body.data.completedAt).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"transactionId\", body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "Moves money from the user registered in **Users** (`userId`, wallet balance 1000.12) to the receiver. `amount` is rounded to 2 decimals HALF_EVEN (100.005 -> 100.00). Returns the COMPLETED transaction. The pre-request script generates a fresh `transferKey`; the transaction id is saved in `transactionId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100.005,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Transfer completed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "Moves money from the user registered in **Users** (`userId`, wallet balance 1000.12) to the receiver. `amount` is rounded to 2 decimals HALF_EVEN (100.005 -> 100.00). Returns the COMPLETED transaction. The pre-request script generates a fresh `transferKey`; the transaction id is saved in `transactionId`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100.005,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 207,\n    \"idempotencyKey\": \"3f2b8c1e-6d4a-4f7e-9b2c-1a5d8e7f6c40\",\n    \"transactionType\": \"TRANSFER\",\n    \"fromWalletId\": 1,\n    \"toWalletId\": 2,\n    \"amount\": 100.0,\n    \"currency\": \"INR\",\n    \"status\": \"COMPLETED\",\n    \"description\": \"Rent for December\",\n    \"failureCode\": null,\n    \"failureReason\": null,\n    \"completedAt\": \"2026-12-04T13:38:22.014629\",\n    \"createdAt\": \"2026-12-04T13:38:22.000909\",\n    \"updatedAt\": \"2026-12-04T13:38:22.015206\"\n  },\n  \"message\": \"Transfer completed\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - replay same idempotencyKey (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is true\", () => pm.expect(body.success).to.eql(true));",
+                  "pm.test(\"code is 0\", () => pm.expect(body.code).to.eql(0));",
+                  "pm.test(\"returns the original transaction\", () => {",
+                  "    pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get(\"transactionId\")));",
+                  "    pm.expect(body.data.status).to.eql(\"COMPLETED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "Same `idempotencyKey` and same payload as **Transfer**. Returns the original transaction again; no money moves a second time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Transfer completed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "Same `idempotencyKey` and same payload as **Transfer**. Returns the original transaction again; no money moves a second time.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 207,\n    \"idempotencyKey\": \"3f2b8c1e-6d4a-4f7e-9b2c-1a5d8e7f6c40\",\n    \"transactionType\": \"TRANSFER\",\n    \"fromWalletId\": 1,\n    \"toWalletId\": 2,\n    \"amount\": 100.0,\n    \"currency\": \"INR\",\n    \"status\": \"COMPLETED\",\n    \"description\": \"Rent for December\",\n    \"failureCode\": null,\n    \"failureReason\": null,\n    \"completedAt\": \"2026-12-04T13:38:22.014629\",\n    \"createdAt\": \"2026-12-04T13:38:22.000909\",\n    \"updatedAt\": \"2026-12-04T13:38:22.015206\"\n  },\n  \"message\": \"Transfer completed\",\n  \"code\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - idempotencyKey reused with different payload (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4094\", () => pm.expect(body.code).to.eql(4094));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "Same `idempotencyKey` as **Transfer** but a different amount. Returns 409 with code 4094 (IDEMPOTENCY_KEY_REUSED).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 5.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 idempotencyKey was already used for a different transaction",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "Same `idempotencyKey` as **Transfer** but a different amount. Returns 409 with code 4094 (IDEMPOTENCY_KEY_REUSED).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 5.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{transferKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"idempotencyKey was already used for a different transaction\",\n  \"code\": 4094\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - insufficient balance (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 422\", () => pm.response.to.have.status(422));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4222\", () => pm.expect(body.code).to.eql(4222));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "The sender's wallet cannot cover the amount. The transaction is stored as FAILED (INSUFFICIENT_BALANCE) and 422 with code 4222 (INSUFFICIENT_BALANCE) is returned.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 5000.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "422 Transaction 208 failed: Sender wallet 1 has insufficient balance",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "The sender's wallet cannot cover the amount. The transaction is stored as FAILED (INSUFFICIENT_BALANCE) and 422 with code 4222 (INSUFFICIENT_BALANCE) is returned.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 5000.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Transaction 208 failed: Sender wallet 1 has insufficient balance\",\n  \"code\": 4222\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - above maximum amount (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 422\", () => pm.response.to.have.status(422));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4223\", () => pm.expect(body.code).to.eql(4223));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "Amount is above `transactions.limits.max-transfer-amount` (100000.00). The transaction is stored as FAILED (AMOUNT_ABOVE_MAXIMUM) and 422 with code 4223 (TRANSACTION_LIMIT_EXCEEDED) is returned.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100000.01,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "422 Transaction 209 failed: amount 100000.01 exceeds the maximum transfer amount 100000.00",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "Amount is above `transactions.limits.max-transfer-amount` (100000.00). The transaction is stored as FAILED (AMOUNT_ABOVE_MAXIMUM) and 422 with code 4223 (TRANSACTION_LIMIT_EXCEEDED) is returned.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 100000.01,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Transaction 209 failed: amount 100000.01 exceeds the maximum transfer amount 100000.00\",\n  \"code\": 4223\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - same sender and receiver (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "`fromUserId` and `toUserId` must differ. Returns 400 with code 4001 (INVALID_REQUEST); nothing is stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{userId}},\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 fromUserId and toUserId must be different",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "`fromUserId` and `toUserId` must differ. Returns 400 with code 4001 (INVALID_REQUEST); nothing is stored.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{userId}},\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"fromUserId and toUserId must be different\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - zero amount (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "`amount` must be greater than zero after rounding to 2 decimals. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 0,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 amount must be greater than zero",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "`amount` must be greater than zero after rounding to 2 decimals. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 0,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"amount must be greater than zero\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - missing idempotencyKey (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4001\", () => pm.expect(body.code).to.eql(4001));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "`idempotencyKey` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 idempotencyKey is required",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "`idempotencyKey` is required. Returns 400 with code 4001 (INVALID_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"idempotencyKey is required\",\n  \"code\": 4001\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - receiver has no wallet (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4044\", () => pm.expect(body.code).to.eql(4044));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "The receiving user has no wallet. Returns 404 with code 4044 (WALLET_NOT_FOUND); nothing is stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": 999999999,\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "404 Wallet not found for user 999999999",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "The receiving user has no wallet. Returns 404 with code 4044 (WALLET_NOT_FOUND); nothing is stored.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": 999999999,\n  \"amount\": 10.00,\n  \"currency\": \"INR\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Wallet not found for user 999999999\",\n  \"code\": 4044\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transfer - unsupported currency (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"failKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Body is an ApiResponse\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"success\", \"data\", \"message\", \"code\");",
+                  "});",
+                  "pm.test(\"success is false\", () => pm.expect(body.success).to.eql(false));",
+                  "pm.test(\"code is 4000\", () => pm.expect(body.code).to.eql(4000));",
+                  "pm.test(\"data is null\", () => pm.expect(body.data).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "description": "Only INR is supported; any other `currency` cannot be read. Returns 400 with code 4000 (BAD_REQUEST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 10.00,\n  \"currency\": \"USD\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transfers"
+                  ]
+                },
+                "description": "Only INR is supported; any other `currency` cannot be read. Returns 400 with code 4000 (BAD_REQUEST).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fromUserId\": {{userId}},\n  \"toUserId\": {{receiverUserId}},\n  \"amount\": 10.00,\n  \"currency\": \"USD\",\n  \"idempotencyKey\": \"{{failKey}}\",\n  \"description\": \"Rent for December\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Bad Request\",\n  \"code\": 4000\n}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -930,6 +3376,46 @@
     },
     {
       "key": "lastTempTableId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userPhone",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "walletId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receiverUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transferKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "failKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transactionId",
       "value": "",
       "type": "string"
     }
